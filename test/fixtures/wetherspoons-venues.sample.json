@@ -1,0 +1,165 @@
+[
+  {
+    "franchise": "jdw",
+    "id": 6040,
+    "isClosed": false,
+    "name": "The Captain Flinders",
+    "venueRef": 7618,
+    "address": {
+      "line1": "34–38 Eversholt Street",
+      "line2": "Euston",
+      "line3": "Camden",
+      "town": "Euston",
+      "county": "Camden",
+      "postcode": "NW1 1DA",
+      "country": {
+        "name": "England",
+        "code": "GB"
+      },
+      "location": {
+        "latitude": 51.52897,
+        "longitude": -0.13243,
+        "distanceTolerance": 25
+      }
+    },
+    "status": "open",
+    "subType": null,
+    "hotel": null,
+    "type": "pub",
+    "closureDates": null,
+    "selectHandler": {
+      "type": "default"
+    }
+  },
+  {
+    "franchise": "jdw",
+    "id": 6024,
+    "isClosed": false,
+    "name": "The Scarsdale Hundred",
+    "venueRef": 7519,
+    "address": {
+      "line1": "2 Sevenairs Road",
+      "line2": "Beighton",
+      "line3": null,
+      "town": "Sheffield",
+      "county": "South Yorkshire",
+      "postcode": "S20 1NZ",
+      "country": {
+        "name": "England",
+        "code": "GB"
+      },
+      "location": {
+        "latitude": 53.34399,
+        "longitude": -1.349529,
+        "distanceTolerance": 25
+      }
+    },
+    "status": "open",
+    "subType": null,
+    "hotel": null,
+    "type": "pub",
+    "closureDates": null,
+    "selectHandler": {
+      "type": "default"
+    }
+  },
+  {
+    "franchise": "jdw",
+    "id": 6023,
+    "isClosed": false,
+    "name": "Stick or Twist",
+    "venueRef": 7517,
+    "address": {
+      "line1": "Merrion Way",
+      "line2": null,
+      "line3": null,
+      "town": "Leeds",
+      "county": "West Yorkshire",
+      "postcode": "LS2 8PD",
+      "country": {
+        "name": "England",
+        "code": "GB"
+      },
+      "location": {
+        "latitude": 53.8027,
+        "longitude": -1.543248,
+        "distanceTolerance": 25
+      }
+    },
+    "status": "open",
+    "subType": null,
+    "hotel": null,
+    "type": "pub",
+    "closureDates": null,
+    "selectHandler": {
+      "type": "default"
+    }
+  },
+  {
+    "franchise": "jdw",
+    "id": 6021,
+    "isClosed": false,
+    "name": "The Buck Inn",
+    "venueRef": 7479,
+    "address": {
+      "line1": "237–238 High Street",
+      "line2": null,
+      "line3": null,
+      "town": "Northallerton",
+      "county": "North Yorkshire",
+      "postcode": "DL7 8LU",
+      "country": {
+        "name": "England",
+        "code": "GB"
+      },
+      "location": {
+        "latitude": 54.34155,
+        "longitude": -1.43701,
+        "distanceTolerance": 25
+      }
+    },
+    "status": "open",
+    "subType": null,
+    "hotel": null,
+    "type": "pub",
+    "closureDates": null,
+    "selectHandler": {
+      "type": "default"
+    }
+  },
+  {
+    "franchise": "jdw",
+    "id": 6019,
+    "isClosed": false,
+    "name": "Keavan’s Port",
+    "venueRef": 7381,
+    "address": {
+      "line1": "1 Camden Street Upper",
+      "line2": null,
+      "line3": null,
+      "town": "Dublin",
+      "county": "County Dublin",
+      "postcode": "D02 TC61",
+      "country": {
+        "name": "Republic of Ireland",
+        "code": "IE"
+      },
+      "location": {
+        "latitude": 53.333464,
+        "longitude": -6.265332,
+        "distanceTolerance": 25
+      }
+    },
+    "status": "open",
+    "subType": null,
+    "hotel": {
+      "bookingUrl": "https://live.high-level-software.com/hotels/7381/availability",
+      "closureDates": null
+    },
+    "type": "pub_hotel",
+    "closureDates": null,
+    "selectHandler": {
+      "type": "default"
+    }
+  }
+]

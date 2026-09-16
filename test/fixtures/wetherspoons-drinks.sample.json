@@ -1,0 +1,159 @@
+{
+  "venue": {
+    "franchise": "jdw",
+    "id": 6040,
+    "isClosed": false,
+    "name": "The Captain Flinders",
+    "venueRef": 7618,
+    "address": {
+      "line1": "34–38 Eversholt Street",
+      "line2": "Euston",
+      "line3": "Camden",
+      "town": "Euston",
+      "county": "Camden",
+      "postcode": "NW1 1DA",
+      "country": {
+        "name": "England",
+        "code": "GB"
+      },
+      "location": {
+        "latitude": 51.52897,
+        "longitude": -0.13243,
+        "distanceTolerance": 25
+      }
+    },
+    "status": "open",
+    "subType": null,
+    "hotel": null,
+    "type": "pub",
+    "closureDates": null,
+    "selectHandler": {
+      "type": "default"
+    }
+  },
+  "result": {
+    "status": "available",
+    "drinks": [
+      {
+        "name": "Stowford Press Apple cider",
+        "units": 2.556,
+        "productId": 10000009517,
+        "price": 2.99,
+        "ppu": 1.169796557120501,
+        "currency": "GBP"
+      },
+      {
+        "name": "Westons Old Rosie Cloudy Cider",
+        "units": 1.9312,
+        "productId": 10000129764,
+        "price": 2.67,
+        "ppu": 1.382560066280033,
+        "currency": "GBP"
+      },
+      {
+        "name": "Bud Light",
+        "units": 1.9312,
+        "productId": 10000159192,
+        "price": 2.99,
+        "ppu": 1.5482601491300747,
+        "currency": "GBP"
+      },
+      {
+        "name": "Worthington’s Creamflow",
+        "units": 1.9312,
+        "productId": 10000156945,
+        "price": 2.99,
+        "ppu": 1.5482601491300747,
+        "currency": "GBP"
+      },
+      {
+        "name": "Greene King IPA",
+        "units": 1.9312,
+        "productId": 10000155040,
+        "price": 2.99,
+        "ppu": 1.5482601491300747,
+        "currency": "GBP"
+      },
+      {
+        "name": "East London - Quadrant",
+        "units": 1.562,
+        "productId": 100001341872128,
+        "price": 2.42,
+        "ppu": 1.5492957746478873,
+        "currency": "GBP"
+      },
+      {
+        "name": "Mahou",
+        "units": 3.168,
+        "productId": 10000160314,
+        "price": 5.3,
+        "ppu": 1.6729797979797978,
+        "currency": "GBP"
+      },
+      {
+        "name": "Kopparberg Sweet Vintage Pear",
+        "units": 3.5,
+        "productId": 10000151988,
+        "price": 5.89,
+        "ppu": 1.6828571428571428,
+        "currency": "GBP"
+      },
+      {
+        "name": "Madri",
+        "units": 3.0359999999999996,
+        "productId": 10000159034,
+        "price": 5.3,
+        "ppu": 1.7457180500658764,
+        "currency": "GBP"
+      },
+      {
+        "name": "Strongbow",
+        "units": 1.278,
+        "productId": 10000000310,
+        "price": 2.28,
+        "ppu": 1.7840375586854458,
+        "currency": "GBP"
+      },
+      {
+        "name": "Murphy's Irish Stout",
+        "units": 1.136,
+        "productId": 10000162599,
+        "price": 2.05,
+        "ppu": 1.8045774647887325,
+        "currency": "GBP"
+      },
+      {
+        "name": "Greene King Abbot Ale",
+        "units": 1.42,
+        "productId": 10000000315,
+        "price": 2.57,
+        "ppu": 1.8098591549295775,
+        "currency": "GBP"
+      },
+      {
+        "name": "Growling Dog Tropical IPA",
+        "units": 3.3,
+        "productId": 10000146391,
+        "price": 5.99,
+        "ppu": 1.8151515151515154,
+        "currency": "GBP"
+      },
+      {
+        "name": "BrewDog Elvis Juice",
+        "units": 2.86,
+        "productId": 10000161655,
+        "price": 5.25,
+        "ppu": 1.8356643356643358,
+        "currency": "GBP"
+      },
+      {
+        "name": "Mount Rozier Pinot Noir Reserve",
+        "units": 9.375,
+        "productId": 10000160705,
+        "price": 17.34,
+        "ppu": 1.8496,
+        "currency": "GBP"
+      }
+    ]
+  }
+}
