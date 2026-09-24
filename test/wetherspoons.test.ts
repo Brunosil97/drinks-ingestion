@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { toMinorUnits } from "../src/providers/wetherspoons/index.js";
+import { toMinorUnits } from "../src/providers/money.js";
 
 describe("toMinorUnits", () => {
   it("converts without float drift", () => {
