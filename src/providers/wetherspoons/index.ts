@@ -1,19 +1,12 @@
 import { venues as fetchVenues, getDrinks } from "wetherspoons-api";
 import type { HighLevelVenue } from "wetherspoons-api";
+import { toMinorUnits } from "../money.js";
 import type {
   DrinksProvider,
   ProviderDrinksResult,
   ProviderVenue,
   RawVenueDrink,
 } from "../types.js";
-
-/**
- * Convert a major-unit price float (e.g. 2.99) to integer minor units (299)
- * without float drift. Works for GBP pence and EUR cents alike (both /100).
- */
-export function toMinorUnits(major: number): number {
-  return Math.round(major * 100);
-}
 
 const REQUEST_TIMEOUT_MS = 25_000;
 

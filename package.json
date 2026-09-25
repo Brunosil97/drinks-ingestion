@@ -14,6 +14,7 @@
     "test:watch": "vitest",
     "gen:types": "supabase gen types typescript --project-id \"$SUPABASE_PROJECT_ID\" > src/db/database.types.ts",
     "ingest:wetherspoons": "tsx src/cli/ingest.ts wetherspoons",
+    "ingest:qikserve": "tsx src/cli/ingest.ts qikserve",
     "ingest:all": "tsx src/cli/ingest.ts all",
     "sync:catalogue": "tsx src/cli/sync-catalogue.ts"
   },
