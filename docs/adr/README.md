@@ -18,11 +18,13 @@ are the most useful ones.
 | [0007](0007-schema-lives-in-the-mobile-repo.md) | This service owns no migrations | Accepted |
 | [0008](0008-scheduling-is-undecided.md) | Scheduling deliberately undecided — ingestion is manual | **Open** |
 | [0009](0009-precomputed-catalogue-index.md) | Precompute a catalogue index once per run | Accepted |
+| [0010](0010-greene-king-json-not-pdfs.md) | Greene King: ingest the JSON menu API, not the PDFs | Accepted |
 
 ## Read these first if you are…
 
 - **adding a provider** → 0001 (the contract), 0006 (what an adapter may and may
-  not do), 0003 (how matching will treat your data)
+  not do), 0003 (how matching will treat your data), 0010 (how a source was
+  assessed, and why enumeration must fail loudly)
 - **touching price logic** → 0005 (the category gate exists for a reason), 0004
   (why the raw price is still there)
 - **changing the schema** → 0007 (migrations live elsewhere), 0002 (why

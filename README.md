@@ -73,6 +73,8 @@ Two ways a chain venue becomes visible in the app:
 src/
   providers/         source adapters + the DrinksProvider contract
     wetherspoons/
+    qikserve/
+    greeneking/
   core/
     normalize/       drink names, venue names, serving size, ABV, alcohol-free,
                      pint normalisation
@@ -93,10 +95,27 @@ cp .env.example .env     # fill in SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY
 npm run typecheck && npm run lint && npm test
 ```
 
+## Providers
+
+| Provider | Venues | What it gives | Notes |
+|---|---|---|---|
+| `wetherspoons` | ~800 | Full range incl. draught | Reports alcohol units, not serving size — pints are *inferred* (ADR-0005) |
+| `qikserve` | 67 | Full range, cocktail-led | Be At One, Walkabout, Yates, Popworld. Menus mix food and drink, split by section name |
+| `greeneking` | 1,566 | **Wine and cocktails only** | ~30% of venues publish drinks at all; draught essentially absent (ADR-0010) |
+
+Two things differ per source and are worth knowing before reading the data:
+
+- **Serving size** is *stated* by QikServe and Greene King, but *inferred* from
+  alcohol units for Wetherspoons. Only inferred prices set `price_is_derived`.
+- **Multi-measure pricing** (one wine at 125/175/250ml and a bottle) is Greene
+  King only; each measure is its own `venue_drinks` row.
+
 ## Commands
 
 ```bash
 npm run ingest:wetherspoons                    # full run, all venues
+npm run ingest:qikserve
+npm run ingest:greeneking
 tsx src/cli/ingest.ts wetherspoons --limit 5   # smoke run
 tsx src/cli/ingest.ts wetherspoons --dry-run   # no writes
 npm run ingest:all                             # every registered provider
@@ -131,8 +150,11 @@ Tables this service writes: `provider_venues`, `venue_external_ids`,
 Ingestion is **manual today**: run the CLI when you want fresh prices. There is
 deliberately no scheduled job yet, because how this should run in production is
 an open question. Options and trade-offs are written up in
-[ADR-0008](docs/adr/0008-scheduling-is-undecided.md); decide before adding
-provider #2, since the cadence question gets harder with several sources.
+[ADR-0008](docs/adr/0008-scheduling-is-undecided.md).
+
+This is now the most overdue decision in the repo: three providers are live with
+different natural cadences (Greene King re-syncs the whole estate in minutes;
+Wetherspoons is far heavier), and staleness only advances when a run happens.
 
 `.github/workflows/ci.yml` runs typecheck, lint and tests only — it does not
 ingest anything.
