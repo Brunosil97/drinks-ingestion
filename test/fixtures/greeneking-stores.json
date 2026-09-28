@@ -1,0 +1,97 @@
+[
+ {
+  "properties": {
+   "store_id": "7268",
+   "name": "Two Chairmen",
+   "types": [
+    "Local Pubs"
+   ],
+   "address": {
+    "zipcode": "SW1H 9BP"
+   }
+  },
+  "geometry": {
+   "type": "Point",
+   "coordinates": [
+    -0.131683,
+    51.500604
+   ]
+  }
+ },
+ {
+  "properties": {
+   "store_id": "7253",
+   "name": "Silver Cross",
+   "types": [
+    "Local Pubs"
+   ],
+   "address": {
+    "zipcode": "SW1A 2BX"
+   }
+  },
+  "geometry": {
+   "type": "Point",
+   "coordinates": [
+    -0.127098,
+    51.506644
+   ]
+  }
+ },
+ {
+  "properties": {
+   "store_id": "7967",
+   "name": "Sherlock Holmes",
+   "types": [
+    "Local Pubs"
+   ],
+   "address": {
+    "zipcode": "WC2N 5DB"
+   }
+  },
+  "geometry": {
+   "type": "Point",
+   "coordinates": [
+    -0.125245,
+    51.507294
+   ]
+  }
+ },
+ {
+  "properties": {
+   "store_id": "7887",
+   "name": "Old Star",
+   "types": [
+    "Local Pubs"
+   ],
+   "address": {
+    "zipcode": "SW1H 0DB"
+   }
+  },
+  "geometry": {
+   "type": "Point",
+   "coordinates": [
+    -0.133678,
+    51.499861
+   ]
+  }
+ },
+ {
+  "properties": {
+   "store_id": "7197",
+   "name": "Grafton Arms",
+   "types": [
+    "Local Pubs"
+   ],
+   "address": {
+    "zipcode": "SW1P 2HP"
+   }
+  },
+  "geometry": {
+   "type": "Point",
+   "coordinates": [
+    -0.134029,
+    51.497484
+   ]
+  }
+ }
+]

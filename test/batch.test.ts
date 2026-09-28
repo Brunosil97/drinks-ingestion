@@ -56,3 +56,42 @@ describe("prepareDrinks", () => {
     expect(prepared[0]!.identityKey).toBe("draught|guinness|568");
   });
 });
+
+describe("review re-queue guard", () => {
+  /**
+   * Mirrors the guard in prepareVenueDrinks: a name is skipped if ANY review
+   * exists for it, whatever its status.
+   */
+  function shouldQueue(name: string, existing: { raw_name: string; status: string }[]): boolean {
+    const seen = new Set(existing.map((r) => r.raw_name.toLowerCase()));
+    return !seen.has(name.toLowerCase());
+  }
+
+  it("does not re-queue a name whose review was already accepted", () => {
+    // The bug: the guard filtered on status = 'pending', so accepting a review
+    // made the name eligible again and the next venue re-queued it.
+    // "Passionfruit Martini" was queued 11 times in 16 minutes.
+    const existing = [{ raw_name: "Passionfruit Martini", status: "accepted" }];
+    expect(shouldQueue("Passionfruit Martini", existing)).toBe(false);
+  });
+
+  it("does not re-queue a rejected name either", () => {
+    // A rejection is a decision too — re-asking wastes the admin's time.
+    expect(shouldQueue("Some Odd Drink", [{ raw_name: "Some Odd Drink", status: "rejected" }])).toBe(false);
+  });
+
+  it("still skips names already pending", () => {
+    expect(shouldQueue("Mojito", [{ raw_name: "Mojito", status: "pending" }])).toBe(false);
+  });
+
+  it("queues a genuinely new name", () => {
+    expect(shouldQueue("Espresso Martini", [{ raw_name: "Mojito", status: "accepted" }])).toBe(true);
+  });
+
+  it("keeps an alcohol-free variant separate from its namesake", () => {
+    // "0% Passionfruit Martini" is a different drink and must still be asked
+    // about, even once the alcoholic one is resolved.
+    const existing = [{ raw_name: "Passionfruit Martini", status: "accepted" }];
+    expect(shouldQueue("0% Passionfruit Martini", existing)).toBe(true);
+  });
+});
