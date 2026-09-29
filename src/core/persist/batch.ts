@@ -178,10 +178,15 @@ export async function persistVenueBatch(
     existingByKey.set(identityKey(r.drink_id, r.raw_name, r.serving_type, r.serving_size_ml), r);
   }
 
-  // Existing pending drink reviews (by raw_name) — avoids re-queuing the same
-  // unmatched drink on every sync. A review is resolved by aliasing the name in
-  // the catalogue, which fixes all instances, so one pending row per name is
-  // enough. Matched globally, not per-venue, since aliases are catalogue-wide.
+  // Names that must not be queued for review again — those already awaiting a
+  // decision, AND those an admin has already decided on.
+  //
+  // Checking only `pending` was a bug: accepting a review moves it out of
+  // pending, so the next venue selling the same product queued it afresh.
+  // "Pinot Grigio, VOGA" reached 22 accepted reviews for one wine. A resolved
+  // name is resolved for good — accepted names are aliased in the catalogue
+  // (so they now match automatically), and rejected ones were judged not worth
+  // re-asking.
   const pendingReviewNames = new Set<string>();
   {
     const names = [...new Set(prepared.filter((p) => !p.match.autoAccept).map((p) => p.raw.name))];
@@ -189,7 +194,6 @@ export async function persistVenueBatch(
       const { data } = await db
         .from("drink_match_reviews")
         .select("raw_name")
-        .eq("status", "pending")
         .in("raw_name", names);
       for (const r of data ?? []) pendingReviewNames.add(r.raw_name.toLowerCase());
     }
