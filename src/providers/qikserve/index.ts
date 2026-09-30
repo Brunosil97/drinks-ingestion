@@ -26,6 +26,9 @@ export const QIKSERVE_BRANDS = [
   "Yates",
   "Popworld",
   "Common Room",
+  // Slug & Lettuce searches as "Slug"; the ampersand form returns nothing.
+  "Slug",
+  "Tank",
 ] as const;
 
 /**
