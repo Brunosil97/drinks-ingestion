@@ -213,3 +213,20 @@ describe("qikserve venue payload", () => {
     expect(venueFixture.liveFlag).toBe(1);
   });
 });
+
+describe("food leaking through drink-named sections", () => {
+  it("skips sections that pair a drink word with food", () => {
+    // Stonegate's traditional pubs: "The Classics & Bowls" reads as cocktails
+    // via "classic" but served Fish & Chips at £17; a meal-deal section mixes
+    // both. Skipping costs a few real drinks; ingesting cost correctness.
+    expect(isDrinkSection("The Classics & Bowls")).toBe(false);
+    expect(isDrinkSection("2 Meals & 2 Drinks Deal")).toBe(false);
+    expect(isDrinkSection("Sunday Roast")).toBe(false);
+  });
+
+  it("still accepts the plain drink sections those words came from", () => {
+    expect(isDrinkSection("The Classics")).toBe(true);
+    expect(isDrinkSection("Classic Cocktails")).toBe(true);
+    expect(isDrinkSection("Lunch & Drink Deal")).toBe(true);
+  });
+});

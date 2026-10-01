@@ -25,6 +25,11 @@ const FOOD_MARKERS = [
   "grill", "salad", "salads", "sandwich", "sandwiches", "wrap", "wraps",
   "nachos", "fries", "platter", "platters", "pudding", "puddings", "extras",
   "dips", "loaded", "mains", "parmi", "parmi's", "strips",
+  // Stonegate's traditional pubs mix food into otherwise drink-named sections:
+  // "The Classics & Bowls" reads as cocktails via "classic" but serves fish
+  // and chips, and a meal-deal section is food and drink in one list. Both are
+  // skipped rather than half-ingested.
+  "bowl", "bowls", "meal", "meals", "combo", "roast", "roasts", "sunday",
 ];
 
 /** Section-name fragments that denote drinks. */
