@@ -100,8 +100,13 @@ npm run typecheck && npm run lint && npm test
 | Provider | Venues | What it gives | Notes |
 |---|---|---|---|
 | `wetherspoons` | ~800 | Full range incl. draught | Reports alcohol units, not serving size — pints are *inferred* (ADR-0005) |
-| `qikserve` | 67 | Full range, cocktail-led | Be At One, Walkabout, Yates, Popworld. Menus mix food and drink, split by section name |
+| `qikserve` | ~450 | Full range incl. beer | Be At One, Walkabout, Yates, Popworld, Slug & Lettuce, Tank & Paddle, plus independently-named Stonegate pubs. Menus mix food and drink (ADR-0011) |
 | `greeneking` | 1,566 | **Wine and cocktails only** | ~30% of venues publish drinks at all; draught essentially absent (ADR-0010) |
+
+QikServe is a global hospitality platform, not a pub one — cafés, airports and
+fast food share it. Venues found by brand are trusted; venues found by the
+pub-name sweep must pass a name + menu-shape test before ingest
+([ADR-0011](docs/adr/0011-qikserve-pub-classification.md)).
 
 Two things differ per source and are worth knowing before reading the data:
 

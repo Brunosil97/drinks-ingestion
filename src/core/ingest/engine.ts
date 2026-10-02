@@ -1,5 +1,5 @@
 import type { ServiceClient } from "../../db/client.js";
-import type { DrinksProvider } from "../../providers/types.js";
+import type { DrinksProvider, ProviderVenue } from "../../providers/types.js";
 import type { CanonicalDrink, PlaceCandidate } from "../match/index.js";
 import { buildCatalogueIndex, matchDrink, matchVenue } from "../match/index.js";
 import {
@@ -40,6 +40,7 @@ export async function ingestProvider(
 
   const jobId = opts.dryRun ? "dry-run" : await startJob(db, provider.name);
   let venuesProcessed = 0;
+  let venuesFailed = 0;
 
   try {
     const catalogue = await loadCatalogue(db);
@@ -56,6 +57,22 @@ export async function ingestProvider(
 
     for (const venue of slice) {
       venuesProcessed++;
+      try {
+        await ingestOneVenue(venue);
+      } catch (err) {
+        // One venue must never end the run. A single request timeout used to
+        // abort a 448-venue sweep after 29, losing everything behind it —
+        // and the job still exited 0, so it looked like a short estate.
+        venuesFailed++;
+        log(`  ${venue.name}: FAILED (${err instanceof Error ? err.message : String(err)})`);
+      }
+    }
+
+    if (venuesFailed) {
+      log(`[${provider.name}] ${venuesFailed}/${slice.length} venues failed and were skipped`);
+    }
+
+    async function ingestOneVenue(venue: ProviderVenue): Promise<void> {
       if (!opts.dryRun) await upsertProviderVenue(db, provider.name, venue);
 
       // Forward match: link to a place now if a strong candidate exists.
@@ -64,7 +81,7 @@ export async function ingestProvider(
       const result = await provider.getDrinks(venue);
       if (result.status !== "available") {
         log(`  ${venue.name}: ${result.status}${"reason" in result ? " (" + result.reason + ")" : ""}`);
-        continue;
+        return;
       }
 
       counters.itemsFound += result.drinks.length;
@@ -88,7 +105,7 @@ export async function ingestProvider(
 
       if (opts.dryRun) {
         log(`  ${venue.name}: ${result.drinks.length} drinks${placeId ? " -> " + placeId : " (unmatched venue)"} (dry run)`);
-        continue;
+        return;
       }
 
       const batch = await persistVenueBatch(db, {

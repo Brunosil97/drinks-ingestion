@@ -95,3 +95,45 @@ describe("review re-queue guard", () => {
     expect(shouldQueue("0% Passionfruit Martini", existing)).toBe(true);
   });
 });
+
+describe("per-venue failure isolation", () => {
+  /** Mirrors the engine loop: one venue throwing must not end the run. */
+  async function runAll(
+    venues: string[],
+    fetchDrinks: (v: string) => Promise<number>
+  ): Promise<{ processed: number; failed: number; drinks: number }> {
+    let processed = 0, failed = 0, drinks = 0;
+    for (const v of venues) {
+      processed++;
+      try {
+        drinks += await fetchDrinks(v);
+      } catch {
+        failed++;
+      }
+    }
+    return { processed, failed, drinks };
+  }
+
+  it("keeps going when one venue times out", async () => {
+    // The real failure: a single TimeoutError aborted a 448-venue sweep after
+    // 29 venues, and the process still exited 0 — indistinguishable from a
+    // genuinely small estate.
+    const venues = ["a", "b", "c", "d"];
+    const res = await runAll(venues, async (v) => {
+      if (v === "b") throw new Error("The operation was aborted due to timeout");
+      return 100;
+    });
+    expect(res.processed).toBe(4);
+    expect(res.failed).toBe(1);
+    expect(res.drinks).toBe(300); // a, c and d all still ingested
+  });
+
+  it("reports how many venues were skipped", async () => {
+    const res = await runAll(["a", "b", "c"], async (v) => {
+      if (v !== "a") throw new Error("boom");
+      return 50;
+    });
+    expect(res.failed).toBe(2);
+    expect(res.drinks).toBe(50);
+  });
+});

@@ -70,15 +70,40 @@ export interface QikServeItem {
   externalId?: string | null;
 }
 
+/** Retries per request, with linear backoff between attempts. */
+const REQUEST_RETRIES = 2;
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/**
+ * GET with retries.
+ *
+ * Retrying is not optional at this size. The venue list grew from 134 to ~450
+ * when the pub-name sweep was added, and a single slow response — one timeout
+ * on one menu — aborted an entire dry run after 29 venues. Transient failures
+ * are a property of the endpoint, so they are absorbed here rather than left
+ * for each caller.
+ */
 async function getJson<T>(path: string): Promise<T> {
-  const res = await fetch(`${API_BASE}${path}`, {
-    headers: HEADERS,
-    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-  });
-  if (!res.ok) {
-    throw new Error(`QikServe ${path} → HTTP ${res.status}`);
+  let lastErr: unknown;
+  for (let attempt = 0; attempt <= REQUEST_RETRIES; attempt++) {
+    try {
+      const res = await fetch(`${API_BASE}${path}`, {
+        headers: HEADERS,
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      });
+      if (!res.ok) {
+        throw new Error(`QikServe ${path} → HTTP ${res.status}`);
+      }
+      return (await res.json()) as T;
+    } catch (err) {
+      lastErr = err;
+      if (attempt < REQUEST_RETRIES) await sleep(500 * (attempt + 1));
+    }
   }
-  return (await res.json()) as T;
+  throw lastErr instanceof Error ? lastErr : new Error(String(lastErr));
 }
 
 /** Venues matching a brand name. Includes non-live venues; caller filters. */

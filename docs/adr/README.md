@@ -19,6 +19,7 @@ are the most useful ones.
 | [0008](0008-scheduling-is-undecided.md) | Scheduling deliberately undecided — ingestion is manual | **Open** |
 | [0009](0009-precomputed-catalogue-index.md) | Precompute a catalogue index once per run | Accepted |
 | [0010](0010-greene-king-json-not-pdfs.md) | Greene King: ingest the JSON menu API, not the PDFs | Accepted |
+| [0011](0011-qikserve-pub-classification.md) | Classifying which QikServe venues are pubs | Accepted |
 
 ## Read these first if you are…
 
