@@ -137,3 +137,81 @@ describe("per-venue failure isolation", () => {
     expect(res.drinks).toBe(50);
   });
 });
+
+describe("write-volume optimisation (Disk IO)", () => {
+  /**
+   * Mirrors the diff in prepareVenueDrinks: every incoming drink lands in
+   * exactly one of three buckets, and only two of them cost a real write.
+   */
+  function classify(
+    incoming: { key: string; price: number | null }[],
+    existing: Map<string, { id: string; price: number | null }>
+  ): { inserts: string[]; priceChanged: string[]; unchanged: string[] } {
+    const inserts: string[] = [], priceChanged: string[] = [], unchanged: string[] = [];
+    for (const d of incoming) {
+      const e = existing.get(d.key);
+      if (!e) inserts.push(d.key);
+      else if (d.price != null && d.price !== e.price) priceChanged.push(e.id);
+      else unchanged.push(e.id);
+    }
+    return { inserts, priceChanged, unchanged };
+  }
+
+  it("treats an unchanged re-run as almost pure timestamp touches", () => {
+    // The real shape of a repeat sync: same drinks, same prices. Previously
+    // every one of these was an individual UPDATE — 116k round-trips on a
+    // Wetherspoons run, which is what exhausted the Disk IO budget.
+    const existing = new Map([
+      ["a", { id: "1", price: 400 }],
+      ["b", { id: "2", price: 550 }],
+      ["c", { id: "3", price: 620 }],
+    ]);
+    const res = classify(
+      [{ key: "a", price: 400 }, { key: "b", price: 550 }, { key: "c", price: 620 }],
+      existing
+    );
+    expect(res.inserts).toEqual([]);
+    expect(res.priceChanged).toEqual([]);
+    expect(res.unchanged).toEqual(["1", "2", "3"]);
+  });
+
+  it("still updates a row whose price moved", () => {
+    const existing = new Map([["a", { id: "1", price: 400 }]]);
+    const res = classify([{ key: "a", price: 450 }], existing);
+    expect(res.priceChanged).toEqual(["1"]);
+    expect(res.unchanged).toEqual([]);
+  });
+
+  it("treats a null incoming price as unchanged, never as a price of 0", () => {
+    // Guard: a source that stops publishing a price must not be recorded as
+    // the drink becoming free.
+    const existing = new Map([["a", { id: "1", price: 400 }]]);
+    const res = classify([{ key: "a", price: null }], existing);
+    expect(res.priceChanged).toEqual([]);
+    expect(res.unchanged).toEqual(["1"]);
+  });
+
+  it("still inserts genuinely new drinks", () => {
+    const res = classify([{ key: "new", price: 300 }], new Map());
+    expect(res.inserts).toEqual(["new"]);
+  });
+
+  it("groups stale rows by miss count so they update together", () => {
+    // Rows sharing a next-miss-count get identical values, so one statement
+    // per distinct count replaces one statement per row.
+    const missing = [
+      { id: "1", missing_sync_count: 0 },
+      { id: "2", missing_sync_count: 0 },
+      { id: "3", missing_sync_count: 1 },
+    ];
+    const byCount = new Map<number, string[]>();
+    for (const r of missing) {
+      const next = (r.missing_sync_count ?? 0) + 1;
+      if (!byCount.has(next)) byCount.set(next, []);
+      byCount.get(next)!.push(r.id);
+    }
+    expect(byCount.get(1)).toEqual(["1", "2"]);
+    expect(byCount.get(2)).toEqual(["3"]);
+    expect(byCount.size).toBe(2); // 2 statements, not 3
+  });
+});

@@ -10,16 +10,22 @@ type VenueDrinkInsert = Database["public"]["Tables"]["venue_drinks"]["Insert"];
 type DrinkReviewInsert = Database["public"]["Tables"]["drink_match_reviews"]["Insert"];
 
 /**
- * Batched per-venue persistence. Replaces the per-drink round-trips (~4 each)
- * with a handful of bulk queries per venue:
- *   1. one bulk upsert of raw_venue_drinks
+ * Batched per-venue persistence:
+ *   1. one bulk upsert of raw_venue_drinks (unchanged payloads are skipped)
  *   2. one SELECT of existing venue_drinks
- *   3. in-memory diff -> one bulk INSERT (new) + chunked UPDATEs (changed)
+ *   3. in-memory diff -> bulk INSERT (new), per-row UPDATE (price changed),
+ *      bulk UPDATE (unchanged — timestamps only)
  *   4. one bulk INSERT of price history + one bulk INSERT of drink reviews
  *
  * The venue_drinks unique index is an expression index (coalesce(...)), which
  * PostgREST cannot target with onConflict, so we diff in memory rather than
  * relying on a single upsert.
+ *
+ * **Write volume is the constraint here, not speed.** A re-run mostly finds
+ * data it already has: prices move rarely, so the great majority of rows need
+ * only their "last seen" timestamps moved. Writing every row every run cost a
+ * Disk IO Budget alert after ~190k rows a day, so the diff distinguishes three
+ * cases and only pays full price for genuinely new or changed data.
  */
 
 export interface PreparedDrink {
@@ -154,15 +160,40 @@ export async function persistVenueBatch(
       raw_payload_hash: hashPayload(p.raw.raw ?? p.raw),
       sync_job_id: jobId,
     }));
+    // `ignoreDuplicates: true` is the point: the conflict target includes
+    // raw_payload_hash, so an identical payload is already stored and there is
+    // nothing to learn by rewriting it. Rewriting cost a full row + index write
+    // per drink per run — ~190k pointless writes a day at current volume, and
+    // the direct cause of a Disk IO Budget alert.
+    //
+    // Provenance is immutable (ADR-0004), so an unchanged row NEEDS no update.
+    // The trade-off: ignoreDuplicates returns only newly-inserted rows, so the
+    // ids of unchanged rows must be read back separately (below).
     const { data, error } = await db
       .from("raw_venue_drinks")
       .upsert(rawRows, {
         onConflict: "provider,external_venue_id,external_product_id,raw_payload_hash",
-        ignoreDuplicates: false,
+        ignoreDuplicates: true,
       })
       .select("id, external_product_id, raw_name");
     if (error) throw error;
     for (const r of data ?? []) rawIdByKey.set(r.external_product_id ?? r.raw_name, r.id);
+
+    // Rows that already existed were not returned; fetch their ids so reviews
+    // and price history can still reference provenance.
+    if (rawIdByKey.size < rawRows.length) {
+      const { data: existingRaw, error: rErr } = await db
+        .from("raw_venue_drinks")
+        .select("id, external_product_id, raw_name, raw_payload_hash")
+        .eq("provider", provider)
+        .eq("external_venue_id", externalVenueId)
+        .in("raw_payload_hash", rawRows.map((r) => r.raw_payload_hash));
+      if (rErr) throw rErr;
+      for (const r of existingRaw ?? []) {
+        const key = r.external_product_id ?? r.raw_name;
+        if (!rawIdByKey.has(key)) rawIdByKey.set(key, r.id);
+      }
+    }
   }
 
   // 2. Existing venue_drinks for this venue.
@@ -206,6 +237,8 @@ export async function persistVenueBatch(
   const reviews: DrinkReviewInsert[] = [];
   const queuedReviewNames = new Set<string>();
   const seenIds = new Set<string>();
+  /** Rows present and unchanged — only their freshness timestamps move. */
+  const unchangedIds: string[] = [];
 
   for (const p of prepared) {
     const drinkId = p.match.autoAccept ? p.match.drinkId : null;
@@ -215,9 +248,15 @@ export async function persistVenueBatch(
 
     if (existing) {
       seenIds.add(existing.id);
-      updates.push({ id: existing.id, price, priceIsDerived: p.priceIsDerived });
       if (price != null && price !== existing.current_price_pence) {
+        // Price moved: this row needs a real UPDATE and a history entry.
+        updates.push({ id: existing.id, price, priceIsDerived: p.priceIsDerived });
         priceRows.push({ venue_drink_id: existing.id, price_pence: price, currency: p.raw.currency ?? "GBP", raw_venue_drink_id: rawId });
+      } else {
+        // Nothing changed but the drink is still on sale, so only the "seen"
+        // timestamps need moving. Collected for one bulk touch rather than an
+        // UPDATE per row — most rows on most runs land here.
+        unchangedIds.push(existing.id);
       }
     } else {
       inserts.push({
@@ -280,7 +319,8 @@ export async function persistVenueBatch(
     }
   }
 
-  // Chunked UPDATEs for existing rows.
+  // Rows whose price actually changed — one UPDATE each, since each carries a
+  // different value. Typically a small fraction of a venue.
   for (const chunk of chunks(updates, 50)) {
     await Promise.all(
       chunk.map((u) =>
@@ -298,6 +338,24 @@ export async function persistVenueBatch(
           .eq("id", u.id)
       )
     );
+  }
+
+  // Unchanged rows all get the SAME values, so they go in one statement per
+  // chunk instead of one per row. This is the bulk of the work on a repeat run:
+  // a Wetherspoons sync touches ~116k rows, of which only a handful have moved
+  // in price. Previously that was 116k individual UPDATE round-trips.
+  for (const chunk of chunks(unchangedIds, 500)) {
+    const { error } = await db
+      .from("venue_drinks")
+      .update({
+        place_id: placeId,
+        availability: "available",
+        missing_sync_count: 0,
+        last_seen_at: now,
+        last_verified_at: now,
+      })
+      .in("id", chunk);
+    if (error) throw error;
   }
 
   if (priceRows.length) {
@@ -321,17 +379,30 @@ export async function persistVenueBatch(
   let staleMarked = 0;
   if (!partial) {
     const missing = ((existingRows ?? []) as ExistingRow[]).filter((r) => !seenIds.has(r.id));
-    for (const chunk of chunks(missing, 50)) {
-      await Promise.all(
-        chunk.map((r) => {
-          const nextMiss = (r.missing_sync_count ?? 0) + 1;
-          return db
-            .from("venue_drinks")
-            .update({ missing_sync_count: nextMiss, availability: availabilityForMisses(nextMiss), last_seen_at: now })
-            .eq("id", r.id);
-        })
-      );
-      staleMarked += chunk.length;
+
+    // Rows sharing a miss count get identical new values, so they update
+    // together. There are only ever a handful of distinct counts (0,1,2,3…),
+    // which turns a per-row loop into a couple of statements.
+    const byMissCount = new Map<number, string[]>();
+    for (const r of missing) {
+      const next = (r.missing_sync_count ?? 0) + 1;
+      if (!byMissCount.has(next)) byMissCount.set(next, []);
+      byMissCount.get(next)!.push(r.id);
+    }
+
+    for (const [nextMiss, ids] of byMissCount) {
+      for (const chunk of chunks(ids, 500)) {
+        const { error } = await db
+          .from("venue_drinks")
+          .update({
+            missing_sync_count: nextMiss,
+            availability: availabilityForMisses(nextMiss),
+            last_seen_at: now,
+          })
+          .in("id", chunk);
+        if (error) throw error;
+        staleMarked += chunk.length;
+      }
     }
   }
 
