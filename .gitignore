@@ -5,3 +5,6 @@ dist/
 *.log
 .DS_Store
 coverage/
+
+# Local git commit-date tool (not part of the project)
+script.sh
