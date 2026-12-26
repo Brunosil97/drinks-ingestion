@@ -1,6 +1,6 @@
 # ADR-0002: Key drinks to a chain-venue identity, not a `place_id`
 
-**Status:** Accepted · 2026-09-05
+**Status:** Accepted · 2026-09-05 · the map being 100% Google-driven changes with [ADR-0012](0012-directory-import.md)
 
 ## Context
 

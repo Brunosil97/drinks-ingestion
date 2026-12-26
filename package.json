@@ -17,7 +17,8 @@
     "ingest:qikserve": "tsx src/cli/ingest.ts qikserve",
     "ingest:greeneking": "tsx src/cli/ingest.ts greeneking",
     "ingest:all": "tsx src/cli/ingest.ts all",
-    "sync:catalogue": "tsx src/cli/sync-catalogue.ts"
+    "sync:catalogue": "tsx src/cli/sync-catalogue.ts",
+    "directory:import": "tsx src/cli/directory.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.45.0",

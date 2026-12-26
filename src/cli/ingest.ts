@@ -12,6 +12,7 @@
 import { getServiceClient } from "../db/client.js";
 import { getProvider, providers } from "../providers/index.js";
 import { ingestProvider } from "../core/ingest/index.js";
+import { linkDirectory } from "../core/directory/index.js";
 
 interface Args {
   target: string;
@@ -61,6 +62,14 @@ async function main(): Promise<void> {
       `--- ${name} done in ${secs}s: venues=${res.venuesProcessed} found=${res.itemsFound} created=${res.itemsCreated} updated=${res.itemsUpdated} (job ${res.jobId})`
     );
   }
+
+  // Once, after every provider, so new venues join our own pub list (ADR-0012).
+  if (args.dryRun) return;
+  const { placesLinked, chains, drinkFlagsChanged } = await linkDirectory(db);
+  console.log(
+    `\n--- directory: places linked=${placesLinked} venues matched=${chains.matched} new pubs=${chains.new_feed_only} ` +
+      `named=${chains.brand_rows_named} venues given a place=${chains.venues_given_a_place} drink flags changed=${drinkFlagsChanged}`
+  );
 }
 
 main().catch((err) => {

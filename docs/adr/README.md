@@ -20,6 +20,8 @@ are the most useful ones.
 | [0009](0009-precomputed-catalogue-index.md) | Precompute a catalogue index once per run | Accepted |
 | [0010](0010-greene-king-json-not-pdfs.md) | Greene King: ingest the JSON menu API, not the PDFs | Accepted |
 | [0011](0011-qikserve-pub-classification.md) | Classifying which QikServe venues are pubs | Accepted |
+| [0012](0012-directory-import.md) | The UK pub list is built from open data and imported here | Accepted |
+| [0013](0013-whole-catalogue-own-name-first.md) | Match against the whole catalogue, and a drink's own name first | Accepted |
 
 ## Read these first if you are…
 

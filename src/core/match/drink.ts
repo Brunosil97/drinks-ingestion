@@ -71,20 +71,23 @@ export function matchDrink(
   // The index is pre-partitioned, so this is a pick rather than a filter.
   const rawAF = isAlcoholFree(input.rawName);
   const candidates = rawAF ? index.alcoholFree : index.alcoholic;
+  const exactNameToId = rawAF ? index.exactNameToIdAF : index.exactNameToId;
   const nameToId = rawAF ? index.nameToIdAF : index.nameToId;
   const aliasToId = rawAF ? index.aliasToIdAF : index.aliasToId;
   const byBrand = rawAF ? index.byBrandAF : index.byBrand;
 
-  // 2. Known alias exact hit.
+  // 2. The drink's own name, before any alias: accepted reviews had made
+  // "Budweiser" an alias of "Budweiser Budvar" while "Budweiser" was a drink too
+  // (ADR-0013). The name as written comes first, then the normalised one.
+  const nameHit = exactNameToId.get(input.rawName.trim().toLowerCase()) ?? nameToId.get(normRaw);
+  if (nameHit) {
+    return { drinkId: nameHit, method: "normalized_exact", confidence: 0.95, autoAccept: true };
+  }
+
+  // 3. Known alias exact hit.
   const aliasHit = aliasToId.get(normRaw);
   if (aliasHit) {
     return { drinkId: aliasHit, method: "alias", confidence: 0.98, autoAccept: true };
-  }
-
-  // 3. Normalised exact name.
-  const nameHit = nameToId.get(normRaw);
-  if (nameHit) {
-    return { drinkId: nameHit, method: "normalized_exact", confidence: 0.95, autoAccept: true };
   }
 
   // 4. Brand + product name (brand present on both). Sources often omit the

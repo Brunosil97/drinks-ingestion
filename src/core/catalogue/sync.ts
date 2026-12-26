@@ -1,5 +1,6 @@
 import type { ServiceClient } from "../../db/client.js";
-import type { CanonicalDrink } from "../match/index.js";
+import { allRows } from "../../db/all-rows.js";
+import { loadCatalogue } from "./load.js";
 import { decideCatalogue } from "./autocreate.js";
 
 export interface SyncCatalogueResult {
@@ -27,19 +28,16 @@ export async function syncCatalogue(
   const log = opts.log ?? ((m: string) => console.log(m));
 
   // Load catalogue once (for dup detection + AF guard).
-  const { data: catRows, error: catErr } = await db
-    .from("drinks")
-    .select("id, name, category, subcategory, brand, abv, aliases");
-  if (catErr) throw catErr;
-  const catalogue = (catRows ?? []) as CanonicalDrink[];
+  const catalogue = await loadCatalogue(db);
 
   // Distinct unmatched names among ingested venue_drinks.
-  let q = db.from("venue_drinks").select("raw_name").is("drink_id", null);
-  if (opts.provider) q = q.eq("provider", opts.provider);
-  const { data: rows, error } = await q;
-  if (error) throw error;
+  const rows = await allRows((from, to) => {
+    let q = db.from("venue_drinks").select("raw_name", { count: "exact" }).is("drink_id", null);
+    if (opts.provider) q = q.eq("provider", opts.provider);
+    return q.order("id").range(from, to);
+  });
 
-  const names = [...new Set((rows ?? []).map((r) => r.raw_name))];
+  const names = [...new Set(rows.map((r) => r.raw_name))];
   log(`[catalogue] ${names.length} distinct unmatched drink names`);
 
   const result: SyncCatalogueResult = {
@@ -52,8 +50,10 @@ export async function syncCatalogue(
   // Names already pending review — don't re-queue.
   const pending = new Set<string>();
   {
-    const { data } = await db.from("drink_match_reviews").select("raw_name").eq("status", "pending");
-    for (const r of data ?? []) pending.add(r.raw_name.toLowerCase());
+    const reviews = await allRows((from, to) =>
+      db.from("drink_match_reviews").select("raw_name", { count: "exact" }).eq("status", "pending").order("id").range(from, to)
+    );
+    for (const r of reviews) pending.add(r.raw_name.toLowerCase());
   }
 
   for (const rawName of names) {

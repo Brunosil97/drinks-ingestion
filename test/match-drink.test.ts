@@ -17,7 +17,7 @@ describe("matchDrink deterministic ladder", () => {
   });
 
   it("matches a known alias (after noise stripping)", () => {
-    const m = matchDrink({ rawName: "Guinness Draught (Pint)" }, catalogue);
+    const m = matchDrink({ rawName: "Guinness Stout (Pint)" }, catalogue);
     expect(m.drinkId).toBe("guinness");
     expect(m.method).toBe("alias");
     expect(m.autoAccept).toBe(true);
@@ -82,4 +82,53 @@ describe("catalogue index produces identical results to a plain-array scan", () 
       expect(matchDrink(p, index)).toEqual(matchDrink(p, bigCatalogue));
     });
   }
+});
+
+describe("a drink's own name beats another drink's alias", () => {
+  // Accepted reviews of 6 September 2026 left names like these on the wrong drink.
+  const drink = (id: string, name: string, aliases: string[] | null = null): CanonicalDrink =>
+    ({ id, name, category: "beer", subcategory: "lager", brand: null, abv: null, aliases });
+  const clashing = [
+    drink("budvar", "Budweiser Budvar", ["Budweiser"]),
+    drink("bud", "Budweiser"),
+    drink("guinness-00", "Guinness 0.0"),
+    drink("guinness-draught-00", "Guinness Draught 0.0"),
+  ];
+
+  it.each([
+    ["Budweiser", "bud"],
+    ["Budweiser (Pint)", "bud"],
+    ["Budweiser Budvar", "budvar"],
+    ["GUINNESS DRAUGHT 0.0", "guinness-draught-00"], // as written, before normalising drops "draught"
+    ["Guinness 0.0 Can", "guinness-00"], // a tie goes to the first
+  ])("%s -> %s", (rawName, id) => {
+    expect(matchDrink({ rawName }, clashing)).toMatchObject({ drinkId: id, autoAccept: true });
+  });
+});
+
+describe("0% and 0.0 never cross over to the ordinary drink", () => {
+  const drink = (id: string, name: string, subcategory: string, aliases: string[] | null = null): CanonicalDrink =>
+    ({ id, name, category: "beer", subcategory, brand: null, abv: null, aliases });
+  const mixed = [
+    drink("moretti", "Birra Moretti", "premium_lager"),
+    drink("san-miguel", "San Miguel", "premium_lager", ["San Miguel 0,0"]),
+    drink("cero", "Corona Cero", "alcohol_free_beer"),
+    drink("martini-00", "0% Passionfruit Martini", "cocktail"),
+    drink("martini", "Passion Fruit Martini", "cocktail", ["Passionfruit Martini"]),
+  ];
+
+  it.each([
+    ["Birra Moretti 0%", null],
+    ["Birra Moretti 0 % Bottle", null],
+    ["Birra Moretti 4.0%", "moretti"],
+    ["San Miguel 0,0", null],
+    ["San Miguel", "san-miguel"], // one alcohol-free alias doesn't make the drink alcohol free
+    ["Corona Cero", "cero"],
+    ["Corona Cero 0%", "cero"],
+    ["Passionfruit Martini", "martini"],
+    ["0% Passionfruit Martini", "martini-00"],
+  ])("%s -> %s", (rawName, id) => {
+    const m = matchDrink({ rawName }, mixed);
+    expect(m.autoAccept ? m.drinkId : null).toBe(id);
+  });
 });

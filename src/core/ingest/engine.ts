@@ -1,6 +1,7 @@
 import type { ServiceClient } from "../../db/client.js";
 import type { DrinksProvider, ProviderVenue } from "../../providers/types.js";
-import type { CanonicalDrink, PlaceCandidate } from "../match/index.js";
+import type { PlaceCandidate } from "../match/index.js";
+import { loadCatalogue } from "../catalogue/load.js";
 import { buildCatalogueIndex, matchDrink, matchVenue } from "../match/index.js";
 import {
   inferServingSizeMl,
@@ -136,15 +137,6 @@ export async function ingestProvider(
     if (!opts.dryRun) await finishJob(db, jobId, "failed", counters, msg);
     throw err;
   }
-}
-
-/** Load the canonical catalogue once per run. */
-async function loadCatalogue(db: ServiceClient): Promise<CanonicalDrink[]> {
-  const { data, error } = await db
-    .from("drinks")
-    .select("id, name, category, subcategory, brand, abv, aliases");
-  if (error) throw error;
-  return data ?? [];
 }
 
 /**

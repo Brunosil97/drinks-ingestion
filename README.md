@@ -123,6 +123,9 @@ npm run ingest:qikserve
 npm run ingest:greeneking
 tsx src/cli/ingest.ts wetherspoons --limit 5   # smoke run
 tsx src/cli/ingest.ts wetherspoons --dry-run   # no writes
+
+npm run directory:import -- --file directory.csv --dry-run   # check a built pub list (ADR-0012)
+npm run directory:import -- --file directory.csv             # load it into pub_directory
 npm run ingest:all                             # every registered provider
 npm run sync:catalogue                         # grow the catalogue from unmatched drinks
 npm run gen:types                              # regenerate src/db/database.types.ts

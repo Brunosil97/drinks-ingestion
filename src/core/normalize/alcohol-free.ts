@@ -6,8 +6,10 @@
  */
 
 const AF_MARKERS = [
-  /\b0\.0\b/,
-  /\b0%\b/,
+  // "0.0", "0,0", "0.00"
+  /(?<![\d.,])0[.,]0+(?!\d)/,
+  // "0%", but not the end of "40%" or "5.0%"
+  /(?<![\d.,])0\s?%/,
   /\balcohol[\s-]?free\b/i,
   /\bnon[\s-]?alcoholic\b/i,
   /\bno[\s-]?alcohol\b/i,

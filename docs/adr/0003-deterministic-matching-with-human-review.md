@@ -1,6 +1,6 @@
 # ADR-0003: Deterministic matching ladders, with humans for the uncertain tail
 
-**Status:** Accepted · 2026-09-05
+**Status:** Accepted · 2026-09-05 · steps 2 and 3 swapped by [ADR-0013](0013-whole-catalogue-own-name-first.md)
 
 ## Context
 

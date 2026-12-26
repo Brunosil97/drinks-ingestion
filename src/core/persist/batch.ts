@@ -1,3 +1,4 @@
+import { allRows } from "../../db/all-rows.js";
 import type { ServiceClient } from "../../db/client.js";
 import type { Database } from "../../db/database.types.js";
 import type { RawVenueDrink } from "../../providers/types.js";
@@ -197,15 +198,18 @@ export async function persistVenueBatch(
   }
 
   // 2. Existing venue_drinks for this venue.
-  const { data: existingRows, error: exErr } = await db
-    .from("venue_drinks")
-    .select("id, drink_id, raw_name, serving_type, serving_size_ml, current_price_pence, missing_sync_count")
-    .eq("provider", provider)
-    .eq("external_venue_id", externalVenueId);
-  if (exErr) throw exErr;
+  const existingRows = await allRows((from, to) =>
+    db
+      .from("venue_drinks")
+      .select("id, drink_id, raw_name, serving_type, serving_size_ml, current_price_pence, missing_sync_count", { count: "exact" })
+      .eq("provider", provider)
+      .eq("external_venue_id", externalVenueId)
+      .order("id")
+      .range(from, to)
+  );
 
   const existingByKey = new Map<string, ExistingRow>();
-  for (const r of (existingRows ?? []) as ExistingRow[]) {
+  for (const r of existingRows) {
     existingByKey.set(identityKey(r.drink_id, r.raw_name, r.serving_type, r.serving_size_ml), r);
   }
 
@@ -222,11 +226,15 @@ export async function persistVenueBatch(
   {
     const names = [...new Set(prepared.filter((p) => !p.match.autoAccept).map((p) => p.raw.name))];
     if (names.length) {
-      const { data } = await db
-        .from("drink_match_reviews")
-        .select("raw_name")
-        .in("raw_name", names);
-      for (const r of data ?? []) pendingReviewNames.add(r.raw_name.toLowerCase());
+      const reviewed = await allRows((from, to) =>
+        db
+          .from("drink_match_reviews")
+          .select("raw_name", { count: "exact" })
+          .in("raw_name", names)
+          .order("id")
+          .range(from, to)
+      );
+      for (const r of reviewed) pendingReviewNames.add(r.raw_name.toLowerCase());
     }
   }
 
@@ -378,7 +386,7 @@ export async function persistVenueBatch(
   // 4. Staleness (successful full sync only).
   let staleMarked = 0;
   if (!partial) {
-    const missing = ((existingRows ?? []) as ExistingRow[]).filter((r) => !seenIds.has(r.id));
+    const missing = existingRows.filter((r) => !seenIds.has(r.id));
 
     // Rows sharing a miss count get identical new values, so they update
     // together. There are only ever a handful of distinct counts (0,1,2,3…),

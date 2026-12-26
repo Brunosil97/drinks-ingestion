@@ -37,6 +37,9 @@ export interface CatalogueIndex {
   /** normalised alias -> drink id (alcoholic and AF kept separate). */
   readonly aliasToId: ReadonlyMap<string, string>;
   readonly aliasToIdAF: ReadonlyMap<string, string>;
+  /** name as written, lower case -> drink id. */
+  readonly exactNameToId: ReadonlyMap<string, string>;
+  readonly exactNameToIdAF: ReadonlyMap<string, string>;
   /** normalised name -> drink id. */
   readonly nameToId: ReadonlyMap<string, string>;
   readonly nameToIdAF: ReadonlyMap<string, string>;
@@ -51,6 +54,8 @@ export function buildCatalogueIndex(catalogue: CanonicalDrink[]): CatalogueIndex
   const alcoholFree: IndexedDrink[] = [];
   const aliasToId = new Map<string, string>();
   const aliasToIdAF = new Map<string, string>();
+  const exactNameToId = new Map<string, string>();
+  const exactNameToIdAF = new Map<string, string>();
   const nameToId = new Map<string, string>();
   const nameToIdAF = new Map<string, string>();
   const byBrand = new Map<string, IndexedDrink[]>();
@@ -59,9 +64,15 @@ export function buildCatalogueIndex(catalogue: CanonicalDrink[]): CatalogueIndex
   for (const drink of catalogue) {
     const normName = normalizeDrinkName(drink.name);
     const normBrand = drink.brand ? normalizeDrinkName(drink.brand) : "";
-    const normAliases = (drink.aliases ?? []).map((a) => normalizeDrinkName(a));
-    const isAF =
-      isAlcoholFree(drink.name) || (drink.aliases ?? []).some((a) => isAlcoholFree(a));
+    const isAF = isAlcoholFree(drink.name);
+    // "Corona Cero" is alcohol free without saying so in its name, so menus may
+    // write it either way and it goes in both halves.
+    const inBoth = !isAF && drink.subcategory.startsWith("alcohol_free");
+    // An ordinary drink can't answer to an alcohol-free name. "San Miguel 0,0" had
+    // been accepted as another name for San Miguel.
+    const normAliases = (drink.aliases ?? [])
+      .filter((a) => isAF || inBoth || !isAlcoholFree(a))
+      .map((a) => normalizeDrinkName(a));
 
     const entry: IndexedDrink = {
       drink,
@@ -72,21 +83,26 @@ export function buildCatalogueIndex(catalogue: CanonicalDrink[]): CatalogueIndex
       nameTrigrams: trigrams(normName),
     };
 
-    // First writer wins for the lookup maps, mirroring the original ladder's
-    // "return the first catalogue entry that matches" behaviour.
-    const names = isAF ? nameToIdAF : nameToId;
-    const aliases = isAF ? aliasToIdAF : aliasToId;
-    const brands = isAF ? byBrandAF : byBrand;
+    for (const af of inBoth ? [false, true] : [isAF]) {
+      const exactNames = af ? exactNameToIdAF : exactNameToId;
+      const names = af ? nameToIdAF : nameToId;
+      const aliases = af ? aliasToIdAF : aliasToId;
+      const brands = af ? byBrandAF : byBrand;
 
-    (isAF ? alcoholFree : alcoholic).push(entry);
-    if (normName && !names.has(normName)) names.set(normName, drink.id);
-    for (const a of normAliases) {
-      if (a && !aliases.has(a)) aliases.set(a, drink.id);
-    }
-    if (normBrand) {
-      const list = brands.get(normBrand);
-      if (list) list.push(entry);
-      else brands.set(normBrand, [entry]);
+      // First writer wins for the lookup maps, mirroring the original ladder's
+      // "return the first catalogue entry that matches" behaviour.
+      (af ? alcoholFree : alcoholic).push(entry);
+      const exactName = drink.name.trim().toLowerCase();
+      if (!exactNames.has(exactName)) exactNames.set(exactName, drink.id);
+      if (normName && !names.has(normName)) names.set(normName, drink.id);
+      for (const a of normAliases) {
+        if (a && !aliases.has(a)) aliases.set(a, drink.id);
+      }
+      if (normBrand) {
+        const list = brands.get(normBrand);
+        if (list) list.push(entry);
+        else brands.set(normBrand, [entry]);
+      }
     }
   }
 
@@ -95,6 +111,8 @@ export function buildCatalogueIndex(catalogue: CanonicalDrink[]): CatalogueIndex
     alcoholFree,
     aliasToId,
     aliasToIdAF,
+    exactNameToId,
+    exactNameToIdAF,
     nameToId,
     nameToIdAF,
     byBrand,
